@@ -1036,7 +1036,7 @@ html,body{margin:0;background:#ffffff;}
               <input value="{{ fName }}" onChange="{{ onName }}" placeholder="Nombre y apellido" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;color:#141414;padding:12px 13px;border:1px solid rgba(0,0,0,0.16);background:#ffffff;">
               <input value="{{ fEmail }}" onChange="{{ onEmail }}" type="email" placeholder="Email" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;color:#141414;padding:12px 13px;border:1px solid rgba(0,0,0,0.16);background:#ffffff;">
               <input value="{{ fPhone }}" onChange="{{ onPhone }}" placeholder="Teléfono / WhatsApp" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;color:#141414;padding:12px 13px;border:1px solid rgba(0,0,0,0.16);background:#ffffff;">
-              <input value="{{ fRut }}" onChange="{{ onRut }}" placeholder="RUT (opcional, para boleta)" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;color:#141414;padding:12px 13px;border:1px solid rgba(0,0,0,0.16);background:#ffffff;">
+              <input value="{{ fRut }}" onChange="{{ onRut }}" placeholder="RUT (opcional, para envío)" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;color:#141414;padding:12px 13px;border:1px solid rgba(0,0,0,0.16);background:#ffffff;">
               <sc-if value="{{ needAddr }}" hint-placeholder-val="{{ true }}">
                 <input value="{{ fAddr }}" onChange="{{ onAddr }}" placeholder="Dirección (calle, número, depto)" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;color:#141414;padding:12px 13px;border:1px solid rgba(0,0,0,0.16);background:#ffffff;">
                 <input value="{{ fComuna }}" onChange="{{ onComuna }}" placeholder="Comuna" style="font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;color:#141414;padding:12px 13px;border:1px solid rgba(0,0,0,0.16);background:#ffffff;">
@@ -1617,13 +1617,18 @@ class Component extends DCLogic {
           address: needAddr ? (ff.addr || '') : '', comuna: needAddr ? (ff.comuna || '') : '',
           region: needAddr ? (ff.region || '') : '', pickup: !needAddr, notes: ff.notes || ''
         };
+        const orderRef = 'NOCT-' + Date.now();
         this.setState({ paying: true, payErr: '' });
         if (fsId) {
           try {
             await fetch(fsId.indexOf('http') === 0 ? fsId : 'https://formspree.io/f/' + fsId, {
               method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
               body: JSON.stringify({
+                _subject: 'Nuevo pedido ' + orderRef + ' · ' + customer.name,
+                referencia: orderRef,
                 nombre: customer.name, email: customer.email, telefono: customer.phone,
+                rut: customer.rut, direccion: customer.address, comuna: customer.comuna, region: customer.region,
+                retiro_en_tienda: customer.pickup ? 'Sí' : 'No', notas: customer.notes,
                 metodo_envio: shipSel.label + ' (' + (shipCost ? fmt(shipCost) : '$0') + ' CLP)',
                 subtotal: fmt(subtotal), envio: shipCost ? fmt(shipCost) : 'Gratis', total_a_pagar: fmt(total),
                 pedido: orderMsg()
@@ -1643,7 +1648,7 @@ class Component extends DCLogic {
               shippingTitle: shipSel.label,
               customer: customer,
               subtotal: subtotal, total: total,
-              external_reference: 'NOCT-' + Date.now()
+              external_reference: orderRef
             })
           });
           const data = await res.json();
